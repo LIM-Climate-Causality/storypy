@@ -365,7 +365,7 @@ def plot_anomaly_series(
     years,
     member_series     = None,
     var_name          = 'pr',
-    unit              = r'm s$^{-1}$ K$^{-1}$',
+    unit              = r'mm day$^{-1}$ K$^{-1}$',
     region_labels     = None,
     baseline_period   = (1960, 1990),
     mid_period        = (2040, 2070),

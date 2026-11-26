@@ -97,10 +97,10 @@ def storyline_evaluation(main_config, target, drivers,
         print(f"r={r:.3f}, i1={i1:.4f} (same dir), i2={i2:.4f} (opposing)")
 
         storylines = [
-            data['MEM'] + i2 * data[d1] - i2 * data[d0],   # high d1, low d0
+            data['MEM'] - i2 * data[d1] + i2 * data[d0],   # low d1, high d0
             data['MEM'] + i1 * data[d1] + i1 * data[d0],   # high d1, high d0
             data['MEM'] - i1 * data[d1] - i1 * data[d0],   # low d1, low d0
-            data['MEM'] - i2 * data[d1] + i2 * data[d0],   # low d1, high d0
+            data['MEM'] + i2 * data[d1] - i2 * data[d0],   # high d1, low d0
             data['MEM']
         ]
 
@@ -109,10 +109,10 @@ def storyline_evaluation(main_config, target, drivers,
         ch = coeffs_high
         cl = coeffs_low
         storylines = [
-            data['MEM'] + ch[d1] * data[d1] + cl[d0] * data[d0],
+            data['MEM'] + cl[d1] * data[d1] + ch[d0] * data[d0],
             data['MEM'] + ch[d1] * data[d1] + ch[d0] * data[d0],
             data['MEM'] + cl[d1] * data[d1] + cl[d0] * data[d0],
-            data['MEM'] + cl[d1] * data[d1] + ch[d0] * data[d0],
+            data['MEM'] + ch[d1] * data[d1] + cl[d0] * data[d0],
             data['MEM']
         ]
 
@@ -123,18 +123,18 @@ def storyline_evaluation(main_config, target, drivers,
                                 n_drivers=2, r=0.0)
         print(f"Using storyline coefficient: {sc:.4f}")
         storylines = [
-            data['MEM'] + sc * data[d1] - sc * data[d0],
+            data['MEM'] - sc * data[d1] + sc * data[d0],
             data['MEM'] + sc * data[d1] + sc * data[d0],
             data['MEM'] - sc * data[d1] - sc * data[d0],
-            data['MEM'] - sc * data[d1] + sc * data[d0],
+            data['MEM'] + sc * data[d1] - sc * data[d0],
             data['MEM']
         ]
 
     storyline_labels = [
-        f"high {d1} low {d0}",
+        f"low {d1} high {d0}",
         f"high {d1} high {d0}",
         f"low {d1} low {d0}",
-        f"low {d1} high {d0}",
+        f"high {d1} low {d0}",
         "MEM"
     ]
 
@@ -808,9 +808,9 @@ def plot_ellipse(models,x,y,corr='no',x_label='Eastern Pacific Warming [K K$^{-1
         ts1 = np.sqrt(((1-r**2)/(2*(1-r)))*chi)  # same direction
         ts2 = np.sqrt(((1-r**2)/(2*(1+r)))*chi)  # opposing direction
         ax.plot(mean_x + ts1*np.std(x), mean_y + ts1*np.std(y),
-                'ro', alpha=0.6, markersize=10, label='High asym Pacific Warming')
+                'ro', alpha=0.6, markersize=10, label='Storylines: drivers same sign')
         ax.plot(mean_x - ts1*np.std(x), mean_y - ts1*np.std(y),
-                'bo', alpha=0.6, markersize=10, label='Low asym Pacific Warming')
+                'bo', alpha=0.6, markersize=10, label='Storylines: drivers opposite sign')
         ax.plot(mean_x + ts2*np.std(x), mean_y - ts2*np.std(y),
                 'o', color='orange', alpha=0.6, markersize=10, label='High x, Low y')
         ax.plot(mean_x - ts2*np.std(x), mean_y + ts2*np.std(y),
@@ -821,8 +821,8 @@ def plot_ellipse(models,x,y,corr='no',x_label='Eastern Pacific Warming [K K$^{-1
         story_x = [mean_x + 1.26*np.std(x),mean_x - 1.26*np.std(x)]
         story_y_red = [mean_y + 1.26*np.std(y),mean_y - 1.26*np.std(y)]
         story_y_blue =[mean_y - 1.26*np.std(y),mean_y + 1.26*np.std(y)]
-        ax.plot(story_x, story_y_red, 'ro',alpha = 0.6,markersize=10,label='High asym Pacific Warming')
-        ax.plot(story_x, story_y_blue, 'bo',alpha = 0.6,markersize=10,label='Low asym Pacific Warming')
+        ax.plot(story_x, story_y_red, 'ro',alpha = 0.6,markersize=10,label='Storylines: drivers same sign')
+        ax.plot(story_x, story_y_blue, 'bo',alpha = 0.6,markersize=10,label='Storylines: drivers opposite sign')
     lgd = ax.legend(loc='upper center', bbox_to_anchor=(0.5, -0.2), shadow=True, ncol=5)
     plt.subplots_adjust(bottom=0.05)
     plt.xlabel(x_label,fontsize=18)

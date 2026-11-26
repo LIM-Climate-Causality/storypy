@@ -383,7 +383,7 @@ def loo_sensitivity_masks(
 ):
     """
     Compute per-gridpoint jackknife sensitivity diagnostics and masks.
- 
+
     Parameters
     ----------
     results : dict
@@ -408,7 +408,7 @@ def loo_sensitivity_masks(
         Unlike the other two masks this one is normalised by a *domain-wide*
         amplitude rather than by the local coefficient, so it does not
         concentrate along the zero contour. The default is a starting point
-        only - calibrate it against your own fields (print
+        only — calibrate it against your own fields (print
         ``median(SE_jack) / p90(|beta|)`` per driver and pick a value that
         separates the thermodynamic from the dynamical coefficients).
     spread_abs : float, optional
@@ -422,7 +422,7 @@ def loo_sensitivity_masks(
         ``amp_percentile``-th percentile of ``|beta_full|`` over the domain.
         Without this, leverage explodes wherever the coefficient passes through
         zero and the stippling becomes an artefact of the zero contour.
- 
+
     Returns
     -------
     xr.Dataset
@@ -435,10 +435,10 @@ def loo_sensitivity_masks(
     stack = results['coefficients']
     if 'left_out_model' not in stack.dims:
         raise ValueError(
-            "results['coefficients'] has no 'left_out_model' dimension - "
+            "results['coefficients'] has no 'left_out_model' dimension — "
             "pass the output of run_loo_sensitivity(), not loo_mean/loo_std."
         )
- 
+
     shared = [v for v in stack.data_vars if v in coef_full.data_vars]
     if drivers is not None:
         shared = [v for v in drivers if v in shared]
@@ -447,36 +447,36 @@ def loo_sensitivity_masks(
             f"No shared coefficient names. LOO has {list(stack.data_vars)}; "
             f"full-ensemble file has {list(coef_full.data_vars)}."
         )
- 
+
     n = stack.sizes['left_out_model']
     out = xr.Dataset(attrs={'n_models': n})
- 
+
     for name in shared:
         loo  = stack[name]                      # (left_out_model, lat, lon)
         full = coef_full[name]                  # (lat, lon)
- 
-        # align grids defensively - LOO and full run may differ in lon convention
+
+        # align grids defensively — LOO and full run may differ in lon convention
         if not np.array_equal(np.asarray(full['lon']), np.asarray(loo['lon'])):
             full = full.interp_like(loo.isel(left_out_model=0), method='nearest')
- 
+
         # --- 1. sign consistency -------------------------------------------
         agree = xr.where(np.sign(loo) == np.sign(full), 1.0, 0.0)
         agree = agree.where(np.isfinite(loo) & np.isfinite(full))
         sign_consistency = agree.mean(dim='left_out_model', skipna=True)
- 
+
         # --- 2. near-zero guard --------------------------------------------
         amp = float(np.nanpercentile(np.abs(full.values), amp_percentile))
         strong = np.abs(full) > (amp_frac * amp)
- 
+
         # --- 3. leverage of the single most influential model ---------------
         dev = np.abs(loo - full).max(dim='left_out_model', skipna=True)
         leverage = (dev / np.abs(full)).where(strong)
- 
+
         # --- 4. proper jackknife standard error and SNR --------------------
         s0 = loo.std(dim='left_out_model', skipna=True)      # ddof=0
         jack_se = np.sqrt(n - 1) * s0
         jack_snr = (np.abs(full) / jack_se).where(jack_se > 0)
- 
+
         out[f'{name}_sign_consistency'] = sign_consistency
         out[f'{name}_leverage']         = leverage
         out[f'{name}_jack_se']          = jack_se
@@ -487,7 +487,17 @@ def loo_sensitivity_masks(
         )
         cut = spread_abs if spread_abs is not None else spread_threshold * amp
         out[f'{name}_mask_spread'] = (jack_se > cut).fillna(False)
- 
+
+        # Positive criterion, SIGN ONLY: the coefficient keeps the sign of the
+        # full-ensemble estimate in every leave-one-out refit. Exact complement
+        # of mask_sign. Dimensionless and threshold-free at the default
+        # sign_threshold=1.0, so it needs no caption arithmetic.
+        # mask_spread / mask_leverage are still computed as diagnostics but are
+        # deliberately NOT part of this criterion.
+        out[f'{name}_mask_robust'] = (
+            sign_consistency >= sign_threshold
+        ).fillna(False)
+
         out[f'{name}_jack_se'].attrs['long_name'] = (
             f'jackknife standard error of {name} '
             f'(sqrt(n-1) x LOO spread, n={n})'
@@ -495,5 +505,5 @@ def loo_sensitivity_masks(
         out[f'{name}_leverage'].attrs['long_name'] = (
             f'max single-model fractional influence on {name}'
         )
- 
+
     return out
